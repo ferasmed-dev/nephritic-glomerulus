@@ -187,7 +187,6 @@ index.html          page shell
 src/model.js        data, normal ranges, dynamics, rule engine, presets (pure)
 src/i18n.js         ES + EN text
 src/glomerulus.js   SVG glomerulus and IF panel
-src/charts.js       dependency-free SVG charts with hover and table view
 src/ui.js           DOM, modes, deep links (exposes window.__sim)
 src/styles.css      light/dark styles
 tests/model.test.js node:test suite
@@ -233,3 +232,8 @@ Settings → Pages → Deploy from a branch → `main` / `(root)`. The site appe
 ## License
 
 [MIT](LICENSE) © 2026 Feras Elhissi
+
+## Changes (November 2026)
+
+- Playback runs at half the previous speed so each step can be followed.
+- The evolution-over-time charts (untreated vs treated curves) were removed. The page's own disease information now sits in their place.
