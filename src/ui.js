@@ -1,7 +1,6 @@
 import * as M from './model.js';
 import { STRINGS, LANGS, pickLang } from './i18n.js';
 import { renderGlomerulus, renderIF, layersOf, swatchFor } from './glomerulus.js';
-import { lineChart, stackedArea } from './charts.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -246,7 +245,6 @@ function ifSvg(id, prefix) {
   return renderIF(M.ENTITIES[id].if.pattern, { idPrefix: prefix, label: `${S.ifTitle}: ${S.ifPatterns[M.ENTITIES[id].if.pattern]}` });
 }
 
-const CAT = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
 
 // ---------------------------------------------------------------------------
 // Explore
@@ -295,7 +293,7 @@ function renderExploreShell() {
       <button type="button" class="btn" id="tplay">${esc(S.play)}</button></div>`;
   }
   const timeCard = k
-    ? `<section class="card a-time"><h3>${esc(S.timeTitle)} <span class="tag" title="${esc(S.footerModel)}">${esc(S.modelTag)}</span></h3>${time}<p class="live" id="live" aria-live="polite"></p><p class="note" id="tnote"></p><div class="charts" id="charts"></div></section>`
+    ? `<section class="card a-time"><h3>${esc(S.timeTitle)} <span class="tag" title="${esc(S.footerModel)}">${esc(S.modelTag)}</span></h3>${time}<p class="live" id="live" aria-live="polite"></p><p class="note" id="tnote"></p></section>`
     : `<section class="card a-time"><h3>${esc(S.timeTitle)}</h3><p class="note">${esc(S.noTimeModel)}</p></section>`;
 
   $('#app').innerHTML = `<div class="g-explore">
@@ -386,7 +384,7 @@ function toggleSteps() {
     setHighlight(steps[i][0], i);
   };
   tick();
-  stepTimer = setInterval(tick, 2600);
+  stepTimer = setInterval(tick, 5200);
   $('#splay').textContent = S.stop;
 }
 
@@ -409,7 +407,7 @@ function toggleTimePlay() {
     if (d) d.value = state.sc.day;
     updateExplore();
     if (state.sc.day >= max) stopTime();
-  }, 70);
+  }, 140);
   $('#tplay').textContent = S.stop;
 }
 
@@ -445,31 +443,14 @@ function updateExplore() {
   $('#labs').innerHTML = renderLabs(currentLabs(), age, { onlyAbnormal: state.onlyAbnormal });
   if ($('#dayOut')) $('#dayOut').textContent = nf(sc.day, Number.isInteger(sc.day) ? 0 : 1);
   if ($('#txOut')) $('#txOut').textContent = sc.noTx ? '—' : nf(sc.txDay);
-  const charts = $('#charts');
   if (k === 'gnape') {
     const L = M.GNAPE.latency[sc.site];
     $('#live').textContent = S.gnapeLive({ phase: gnapePhase(sc.day, sc.site, sc.atypical), day: nf(sc.day), onset: L });
     $('#tnote').textContent = sc.site === 'skin' ? S.gnapeSkinNote : '';
-    charts.innerHTML = '<div class="chart" id="ch1"></div>';
-    const x = Array.from({ length: 201 }, (_, i) => i);
-    lineChart($('#ch1'), {
-      title: S.gnapeChart, x, yMin: 0, yMax: 100, xLabel: S.dayAfterInfection, yLabel: '%',
-      series: M.GNAPE_SERIES.map((key, i) => ({ name: S.gnapeSeries[key], color: CAT[i], values: x.map((d) => M.gnapeDeviation(key, d, sc)) })),
-      markers: [{ x: 0, label: S.markers.infection }, { x: L, label: S.markers.onset }],
-      cursor: sc.day, fmtX: fmtDay, fmtY: (v) => `${nf(v)} %`, tableSummary: S.tableView,
-    });
   } else if (k === 'iga') {
     const h = M.igaHematuria(sc.day);
     $('#live').textContent = S.igaLive({ day: nf(sc.day, Number.isInteger(sc.day) ? 0 : 1), macro: h > 50 });
     $('#tnote').textContent = '';
-    charts.innerHTML = '<div class="chart" id="ch1"></div>';
-    const x = Array.from({ length: 57 }, (_, i) => i / 4);
-    lineChart($('#ch1'), {
-      title: S.igaChart, x, yMin: 0, yMax: 100, xLabel: S.dayAfterPharyngitis, yLabel: S.units.hematuria,
-      series: [{ name: S.params.hematuria, color: CAT[0], values: x.map((d) => M.igaHematuria(d)) }],
-      markers: [{ x: 0, label: S.markers.infection }], hlines: [{ y: 3, label: S.normalIs('≤ 3') }],
-      cursor: sc.day, fmtX: fmtDay, fmtY: (v) => nf(v), tableSummary: S.tableView,
-    });
   } else if (k === 'crescent') {
     const args = modelArgs(sc);
     const st = M.crescentAt(id, sc.day, args);
@@ -478,27 +459,6 @@ function updateExplore() {
     const noTx = M.crescentAt(id, M.CRESCENT.days, { txDay: null });
     $('#live').textContent = S.crescentLive({ day: nf(sc.day), cres: nf(st.cellular + st.fibrous), fib: nf(st.fibrous), egfr: nf(st.egfr), tx: txt });
     $('#tnote').textContent = `${S.outcome({ days: M.CRESCENT.days, egfr: nf(out.egfr), fib: nf(out.fibrous), dialysis: out.dialysis })} ${sc.noTx ? '' : S.outcomeNoTx({ days: M.CRESCENT.days, egfr: nf(noTx.egfr) })} ${S.crescentNote}`;
-    charts.innerHTML = '<div class="chart" id="ch1"></div><div class="chart" id="ch2"></div>';
-    const m = M.crescentModel(id, args);
-    const mNo = M.crescentModel(id, { txDay: null });
-    const marks = sc.noTx ? [] : [{ x: sc.txDay, label: S.markers.tx, cls: 'vline tx' }];
-    stackedArea($('#ch1'), {
-      title: S.glomeruliChart, x: m.day, xLabel: S.dayFromOnset, yLabel: '%',
-      series: [
-        { name: S.glomeruliSeries.fibrous, color: 'var(--c1)', values: m.fibrous },
-        { name: S.glomeruliSeries.cellular, color: 'var(--c2)', values: m.cellular },
-        { name: S.glomeruliSeries.normal, color: 'var(--c3)', values: m.normal },
-      ],
-      markers: marks, cursor: sc.day, fmtX: fmtDay, fmtY: (v) => `${nf(v)} %`, tableSummary: S.tableView,
-    });
-    const ser = [{ name: S.egfrSeries.tx, color: CAT[0], values: m.egfr }];
-    if (!sc.noTx) ser.push({ name: S.egfrSeries.notx, color: 'var(--ink-3)', dash: true, values: mNo.egfr });
-    else ser[0].name = S.egfrSeries.notx;
-    lineChart($('#ch2'), {
-      title: S.egfrChart, x: m.day, yMin: 0, yMax: 110, xLabel: S.dayFromOnset, yLabel: S.units.egfr,
-      series: ser, markers: marks, hlines: [{ y: M.CRESCENT.dialysis, label: S.dialysisLine }],
-      cursor: sc.day, fmtX: fmtDay, fmtY: (v) => nf(v), tableSummary: S.tableView,
-    });
   }
   writeUrl();
 }
@@ -549,8 +509,6 @@ function renderCompare() {
     return `<tr class="${r.differs ? 'diff' : ''}" data-param="${r.key}"><th scope="row">${r.differs ? '<span class="neq" aria-hidden="true">≠</span> ' : ''}${esc(S.params[r.key])}<div class="small muted">${esc(S.normalIs(normalText(p, 'adult')))}</div></th>` +
       `<td>${p.kind === 'qual' ? '' : esc(valueText(p, r.a))} ${badge(r.statusA, p)}</td><td>${p.kind === 'qual' ? '' : esc(valueText(p, r.b))} ${badge(r.statusB, p)}</td></tr>`;
   }).join('');
-  const hemIds = ['gnape', 'igan', 'igav'];
-  const showHem = hemIds.includes(a) && hemIds.includes(b) && a !== b;
   $('#app').innerHTML = `<div class="g-compare">
     <section class="card cmpctl">
       <label>${esc(S.entityA)} ${entitySelect('selA', a)}</label>
@@ -561,22 +519,12 @@ function renderCompare() {
     </section>
     <div class="cmpcols">${col(a, crA, 'a')}${col(b, crB, 'b')}</div>
     <section class="card"><h3>${esc(S.featuresTitle)}</h3><div class="tblwrap"><table class="cmp fcmp"><thead><tr><th></th><th>${esc(S.entities[a].short)}</th><th>${esc(S.entities[b].short)}</th><th></th></tr></thead><tbody>${feats}</tbody></table></div></section>
-    ${showHem ? '<section class="card"><div class="chart" id="hemchart"></div></section>' : ''}
     <section class="card"><h3>${esc(S.labsTitle)}</h3><p class="note">${esc(S.labsNote)}</p><div class="tblwrap"><table class="cmp labs-cmp"><thead><tr><th></th><th>${esc(S.entities[a].short)}${ageA === 'child' ? ` (${esc(S.ageGroups.child)})` : ''}</th><th>${esc(S.entities[b].short)}${ageB === 'child' ? ` (${esc(S.ageGroups.child)})` : ''}</th></tr></thead><tbody>${labs}</tbody></table></div></section>
   </div>`;
   $('#selA').addEventListener('change', (ev) => { state.cmp.a = ev.target.value; renderCompare(); });
   $('#selB').addEventListener('change', (ev) => { state.cmp.b = ev.target.value; renderCompare(); });
   $('#swap').addEventListener('click', () => { [state.cmp.a, state.cmp.b] = [state.cmp.b, state.cmp.a]; renderCompare(); });
   $('#onlyDiff').addEventListener('change', (ev) => { state.cmp.onlyDiff = ev.target.checked; renderCompare(); });
-  if (showHem) {
-    const x = Array.from({ length: 41 }, (_, i) => i);
-    const hem = (id) => x.map((d) => (id === 'gnape' ? M.gnapeLabs(d, { site: 'pharynx' }).hematuria : M.igaHematuria(d)));
-    lineChart($('#hemchart'), {
-      title: S.hemCompareChart, x, yMin: 0, yMax: 100, xLabel: S.dayAfterPharyngitis, yLabel: S.units.hematuria,
-      series: [{ name: S.entities[a].short, color: CAT[0], values: hem(a) }, { name: S.entities[b].short, color: CAT[1], values: hem(b) }],
-      markers: [{ x: 0, label: S.markers.infection }], fmtX: fmtDay, fmtY: (v) => nf(v), tableSummary: S.tableView,
-    });
-  }
   writeUrl();
 }
 
