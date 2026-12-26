@@ -229,6 +229,14 @@ Settings → Pages → Deploy from a branch → `main` / `(root)`. The site appe
 - Farreras-Rozman. *Medicina Interna*, sección de Nefrología (glomerulonefritis). Elsevier.
 - Feehally J, Floege J, Tonelli M, Johnson RJ. *Comprehensive Clinical Nephrology*, 7th ed. Elsevier.
 
+## References and drawings
+
+Circled numbers in the page open the source of a fact.
+
+- Khalighi MA, Chang A. Infection-Related Glomerulonephritis. *Glomerular Dis*, 2021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9677723/
+
+Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.
+
 ## License
 
 [MIT](LICENSE) © 2026 Feras Elhissi
